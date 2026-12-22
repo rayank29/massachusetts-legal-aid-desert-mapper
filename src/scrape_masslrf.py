@@ -1,0 +1,195 @@
+
+import re
+
+from playwright.sync_api import sync_playwright
+
+
+def clean_text(text):
+    """Normalize whitespace in extracted text."""
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def extract_label_values(content, label_source):
+    """
+    Extract values associated with a specific MassLRF label.
+
+    Examples:
+    service-types
+    legal-issues-addressed
+    service-areas
+    income-limits
+    """
+
+    label = content.locator(
+        f'app-label[src="{label_source}"]'
+    )
+
+    if label.count() == 0:
+        return []
+
+    # Find the container holding the label and its values.
+    section = label.first.locator("xpath=../../..")
+
+    values = section.locator(
+        "span.ng-star-inserted"
+    ).all_inner_texts()
+
+    label_text = clean_text(label.first.inner_text())
+
+    # Remove the label itself, empty elements, and separators.
+    cleaned_values = [
+        clean_text(value)
+        for value in values
+        if clean_text(value)
+        and clean_text(value) != label_text
+        and clean_text(value) != ","
+    ]
+
+    return cleaned_values
+
+
+
+def extract_listing(page, url):
+    """Extract structured information from one organization listing."""
+
+    page.goto(
+        url,
+        wait_until="networkidle",
+        timeout=60000
+    )
+
+    main = page.locator("main")
+    content = main.first if main.count() > 0 else page.locator("body")
+
+    # Organization name
+    heading = content.locator("h1.no-margin")
+
+    organization_name = (
+        clean_text(heading.first.inner_text())
+        if heading.count() > 0
+        else ""
+    )
+
+    # Email
+    email_links = content.locator('a[href^="mailto:"]')
+
+    email = (
+        email_links.first.get_attribute("href").replace("mailto:", "")
+        if email_links.count() > 0
+        else ""
+    )
+
+    # Website
+    website = ""
+
+    website_links = content.locator('a[href^="http"]')
+
+    for link in website_links.all():
+        href = link.get_attribute("href")
+
+        if href and "masslrf.org" not in href:
+            website = href
+            break
+
+    # Primary office address
+    primary_address = ""
+
+    office_label = content.locator(
+        'app-label[src="office-locations"]'
+    )
+
+    if office_label.count() > 0:
+
+        office_section = office_label.first.locator(
+            "xpath=../../.."
+        )
+
+        office_block = office_section.locator(
+            "div.mb-6"
+        ).first
+
+        if office_block.count() > 0:
+
+            address_parts = (
+                office_block.locator(":scope > div")
+                .all_inner_texts()
+            )
+
+            # First three elements contain street, optional
+            # additional address line, and city/state/ZIP.
+            address_parts = [
+                clean_text(part)
+                for part in address_parts[:3]
+                if clean_text(part)
+            ]
+
+            primary_address = ", ".join(address_parts)
+
+    # Service information
+    service_types = extract_label_values(
+        content, "service-types"
+    )
+
+    legal_issues = extract_label_values(
+        content, "legal-issues-addressed"
+    )
+
+    service_areas = extract_label_values(
+        content, "service-areas"
+    )
+
+    income_limits = extract_label_values(
+        content, "income-limits"
+    )
+
+    # Description
+    paragraphs = content.locator("p")
+
+    description = (
+        clean_text(paragraphs.first.inner_text())
+        if paragraphs.count() > 0
+        else ""
+    )
+
+    return {
+        "organization_name": organization_name,
+        "email": email,
+        "website": website,
+        "primary_address": primary_address,
+        "description": description,
+        "service_types": service_types,
+        "legal_issues": legal_issues,
+        "service_areas": service_areas,
+        "income_limits": income_limits,
+        "listing_url": url,
+    }
+
+
+
+def inspect_listing(url):
+    """Open a listing and print its extracted information."""
+
+    with sync_playwright() as playwright:
+
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
+
+        try:
+            print("\nRUNNING UPDATED SCRAPER")
+            record = extract_listing(page, url)
+
+            print("\nEXTRACTED ORGANIZATION")
+            print("=" * 40)
+
+            for field, value in record.items():
+                print(f"\n{field}: {value}")
+
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+
+    # Example organization listing.
+    url = "https://masslrf.org/en/programs/view/ascentriacare%20alliance"
+    inspect_listing(url)
