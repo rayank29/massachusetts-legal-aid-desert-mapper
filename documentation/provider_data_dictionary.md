@@ -1,51 +1,47 @@
-# Provider Data Dictionary
+# Massachusetts Legal Aid Desert Mapper — Data Dictionary
 
 ## Organizations
 
-| Field | Description |
-|---|---|
-| organization_id | Unique identifier assigned by our project |
-| organization_name | Official organization name |
-| organization_type | Nonprofit, private firm, government, referral service, etc. |
-| website | Official organization website |
-| directory_url | URL of the directory listing |
-| primary_address | Address listed in the directory |
-| address_verified | Whether the address has been independently verified |
-| source | Original source of the information |
-| last_verified | Date the information was last checked |
-
-## Services
-
-| Field | Description |
-|---|---|
-| service_id | Unique identifier for the service record |
-| organization_id | Organization providing the service |
-| practice_area | Housing, immigration, employment, family, etc. |
-| service_type | Representation, advice, information |
-| eligibility | Eligibility requirements |
-| languages | Languages offered |
-| additional_details | Relevant information from the original listing |
+| Field             | Description                                     |
+| ----------------- | ----------------------------------------------- |
+| organization_id   | Unique identifier assigned to each organization |
+| organization_name | Official organization name                      |
+| description       | Organization's description from MassLRF         |
+| website           | External organization website                   |
+| email             | Public contact email                            |
+| phone             | Public contact phone number                     |
+| listing_url       | Original MassLRF listing URL                    |
 
 ## Locations
 
-| Field | Description |
-|---|---|
-| location_id | Unique identifier for the location |
-| organization_id | Organization associated with the location |
-| address | Physical office address |
-| city | Municipality |
-| state | State |
-| zip_code | ZIP code |
-| latitude | Geographic latitude |
-| longitude | Geographic longitude |
-| location_source | Source used to establish the address |
-| verification_status | Verified, unverified, or incomplete |
+| Field           | Description                               |
+| --------------- | ----------------------------------------- |
+| location_id     | Unique identifier for a physical location |
+| organization_id | Associated organization                   |
+| street_address  | Street address                            |
+| city            | City or municipality                      |
+| state           | State                                     |
+| zip_code        | ZIP code                                  |
+| latitude        | Geographic latitude                       |
+| longitude       | Geographic longitude                      |
 
-## Data Principles
+## Services
 
-1. Never assume an organization's primary address represents all its offices.
-2. Preserve original source information.
-3. Do not infer missing practice areas, languages, or eligibility requirements.
-4. Distinguish between representation, advice, and information.
-5. Record the source and verification status of geographic information.
-6. Keep organizations, services, and physical locations as separate entities.
+| Field           | Description                            |
+| --------------- | -------------------------------------- |
+| service_id      | Unique identifier for a service record |
+| organization_id | Associated organization                |
+| service_type    | Information, Advice, or Representation |
+| legal_issue     | Legal issue addressed                  |
+| service_area    | Geographic area served                 |
+| income_limits   | Eligibility or income restrictions     |
+
+## Data principles
+
+- Preserve original source information wherever possible.
+- Missing information should remain missing, not be inferred.
+- Organizations may offer multiple service types and address multiple legal issues.
+- Organizations may serve multiple geographic areas.
+- A missing physical address does not mean an organization is inaccessible.
+- Geographic service coverage does not necessarily indicate physical office presence.
+- Provider counts do not measure legal service capacity.
