@@ -320,24 +320,24 @@ def validate_export(csv_path):
                 invalid += 1
 
         print(f"Invalid {field}: {invalid}")
-
+        
 if __name__ == "__main__":
 
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
-        page = browser.new_page()
+    # Load previously discovered organization URLs
+    urls_path = "data/raw/masslrf_urls.txt"
+    output_path = "data/raw/masslrf_organizations.csv"
 
-        try:
-            urls = discover_listing_urls(page)
+    with open(urls_path, "r", encoding="utf-8") as file:
+        urls = [
+            line.strip()
+            for line in file
+            if line.strip()
+        ]
 
-            print(f"\nFound {len(urls)} unique organization listings.")
+    print(f"Found {len(urls)} organization URLs.")
 
-            save_listing_urls(
-                urls,
-                "data/raw/masslrf_urls.txt"
-            )
+    # Extract all organization listings
+    export_listings(urls, output_path)
 
-            validate_export("data/raw/masslrf_test.csv")
-
-        finally:
-            browser.close()
+    # Validate the exported dataset
+    validate_export(output_path)
