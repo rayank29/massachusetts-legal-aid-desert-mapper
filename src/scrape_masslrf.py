@@ -264,6 +264,63 @@ def save_listing_urls(urls, output_path):
 
     print(f"Saved {len(urls)} URLs to {output_path}")
 
+def validate_export(csv_path):
+    """Check an exported organization dataset for basic data quality."""
+
+    required_fields = [
+        "organization_name",
+        "website",
+        "listing_url"
+    ]
+
+    list_fields = [
+        "service_types",
+        "legal_issues",
+        "service_areas",
+        "income_limits"
+    ]
+
+    with open(csv_path, "r", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        records = list(reader)
+
+    print("\nDATA VALIDATION")
+    print("=" * 40)
+
+    # Check whether the dataset contains records
+    print(f"Total organizations: {len(records)}")
+
+    # Check required fields
+    for field in required_fields:
+        missing = sum(
+            1 for record in records
+            if not record[field].strip()
+        )
+
+        print(f"Missing {field}: {missing}")
+
+    # Check duplicate organization names
+    names = [
+        record["organization_name"].strip().lower()
+        for record in records
+    ]
+
+    duplicates = len(names) - len(set(names))
+
+    print(f"Duplicate organization names: {duplicates}")
+
+    # Check whether list fields contain valid JSON
+    for field in list_fields:
+        invalid = 0
+
+        for record in records:
+            try:
+                json.loads(record[field])
+            except (json.JSONDecodeError, TypeError):
+                invalid += 1
+
+        print(f"Invalid {field}: {invalid}")
+
 if __name__ == "__main__":
 
     with sync_playwright() as playwright:
@@ -279,6 +336,8 @@ if __name__ == "__main__":
                 urls,
                 "data/raw/masslrf_urls.txt"
             )
+
+            validate_export("data/raw/masslrf_test.csv")
 
         finally:
             browser.close()
