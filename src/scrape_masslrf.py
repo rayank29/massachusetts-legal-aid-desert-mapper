@@ -1,6 +1,7 @@
 
 import re
-
+import csv
+import json
 from playwright.sync_api import sync_playwright
 
 
@@ -164,6 +165,45 @@ def extract_listing(page, url):
         "listing_url": url,
     }
 
+def export_listings(urls, output_path):
+    """Extract multiple organizations and save them to a CSV file."""
+
+    records = []
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
+
+        try:
+            for i, url in enumerate(urls, start=1):
+
+                print(f"Scraping organization {i}/{len(urls)}")
+
+                record = extract_listing(page, url)
+                records.append(record)
+
+        finally:
+            browser.close()
+
+    # Convert list-valued fields into JSON strings
+    for record in records:
+        for field, value in record.items():
+            if isinstance(value, list):
+                record[field] = json.dumps(value)
+
+    # Save records to CSV
+    with open(output_path, "w", newline="", encoding="utf-8") as file:
+
+        writer = csv.DictWriter(
+            file,
+            fieldnames=records[0].keys()
+        )
+
+        writer.writeheader()
+        writer.writerows(records)
+
+    print(f"\nSuccessfully exported {len(records)} organizations.")
+    print(f"Saved to: {output_path}")
 
 
 def inspect_listing(url):
@@ -187,9 +227,14 @@ def inspect_listing(url):
         finally:
             browser.close()
 
-
 if __name__ == "__main__":
 
-    # Example organization listing.
-    url = "https://masslrf.org/en/programs/view/ascentriacare%20alliance"
-    inspect_listing(url)
+    urls = [
+        "https://masslrf.org/en/programs/view/mlao",
+        "https://masslrf.org/en/programs/view/ascentriacare%20alliance"
+    ]
+
+    export_listings(
+        urls,
+        "data/raw/masslrf_test.csv"
+    )
