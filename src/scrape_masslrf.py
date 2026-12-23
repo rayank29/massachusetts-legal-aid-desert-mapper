@@ -3,7 +3,35 @@ import re
 import csv
 import json
 from playwright.sync_api import sync_playwright
+from urllib.parse import urljoin
 
+def discover_listing_urls(page):
+    """Find organization listing URLs in the MassLRF directory."""
+
+    directory_url = "https://masslrf.org/en/programs/all"
+
+    page.goto(
+        directory_url,
+        wait_until="networkidle",
+        timeout=60000
+    )
+
+    links = page.locator(
+        'a[href*="/en/programs/view/"]'
+    )
+
+    urls = []
+
+    for link in links.all():
+        href = link.get_attribute("href")
+
+        if href:
+            full_url = urljoin(directory_url, href)
+
+            if full_url not in urls:
+                urls.append(full_url)
+
+    return urls
 
 def clean_text(text):
     """Normalize whitespace in extracted text."""
@@ -227,14 +255,30 @@ def inspect_listing(url):
         finally:
             browser.close()
 
+def save_listing_urls(urls, output_path):
+    """Save discovered organization URLs to a text file."""
+
+    with open(output_path, "w", encoding="utf-8") as file:
+        for url in urls:
+            file.write(url + "\n")
+
+    print(f"Saved {len(urls)} URLs to {output_path}")
+
 if __name__ == "__main__":
 
-    urls = [
-        "https://masslrf.org/en/programs/view/mlao",
-        "https://masslrf.org/en/programs/view/ascentriacare%20alliance"
-    ]
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page()
 
-    export_listings(
-        urls,
-        "data/raw/masslrf_test.csv"
-    )
+        try:
+            urls = discover_listing_urls(page)
+
+            print(f"\nFound {len(urls)} unique organization listings.")
+
+            save_listing_urls(
+                urls,
+                "data/raw/masslrf_urls.txt"
+            )
+
+        finally:
+            browser.close()
